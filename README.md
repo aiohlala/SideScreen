@@ -35,4 +35,8 @@ python app_gui.py
 ### macOS (Apple Silicon / Intel)
 - **安裝至「應用程式」（推薦）**：對 `install_mac.command` 按右鍵 →「打開」（或在終端機執行 `./install_mac.command`），會自動建立環境並安裝 **`/Applications/SideScreen.app`**，之後即可從 Launchpad、Spotlight 或「應用程式」直接開啟。
 - **直接免安裝執行**：雙擊或執行 `./start_mac.command`。
-- macOS 版已針對 `AppleUSBCDC` 實作 60-byte USB Full-Speed 指令封包對齊，推幀穩定流暢，並原生支援 `PingFang TC` 繁體中文字型與選單列控制。
+### Android (Type-C OTG 輕量省電版)
+- 直接從官網下載 **`SideScreen_Android.apk`**（僅約 **173 KB**，無第三方肥大套件，免 ffmpeg）。
+- 透過 Type-C OTG 轉接頭接上 0.96 吋 USB 副屏後，開啟 App 授權 USB 存取即自動連線。
+- 內建純 Kotlin `UsbManager` 驅動、前景省電服務與原生 **GIF / APNG / 相片** 解碼，完整支援六大模式與硬體觸控。
+- 原始碼位於 `android/` 目錄，可使用 `./gradlew assembleRelease` 自行編譯。

@@ -434,7 +434,7 @@
       border-radius: 28px;
       padding: 36px;
       box-shadow: var(--shadow);
-      max-width: 780px;
+      max-width: 980px;
       margin: 0 auto;
     }
     .pin-panel {
@@ -490,7 +490,7 @@
     .dl-unlocked.visible { display: block; }
     .dl-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 18px;
       margin-top: 16px;
     }
@@ -577,6 +577,7 @@
         <div class="platform-badges">
           <span>Windows 10 / 11</span>
           <span>macOS Apple Silicon &amp; Intel</span>
+          <span>Android 9+ USB-C OTG (~173 KB)</span>
           <span>160×80 / 80×160 自動旋轉</span>
           <span>ADC 觸控感應</span>
         </div>
@@ -719,7 +720,7 @@
         <div class="dl-unlocked" id="dlUnlocked">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
             <strong style="color:#1E8F6D;font-size:1rem;" data-i18n="dlUnlockedMsg">✓ 驗證成功，已解鎖完整版本下載</strong>
-            <span style="font-size:0.82rem;color:var(--text-muted);">Windows &amp; macOS</span>
+            <span style="font-size:0.82rem;color:var(--text-muted);">Windows · macOS · Android</span>
           </div>
           <div class="dl-grid" id="dlLinksGrid"></div>
         </div>
@@ -784,9 +785,9 @@
         s3Title: "跨平台 USB 封包對齊最佳化",
         s3Desc: "針對 macOS AppleUSBCDC 實作 60-byte 指令封包對齊，解決 64-byte USB 端點失步問題，推幀流暢穩定。",
         dlTitle: "授權下載專區",
-        dlSub: "請輸入存取 PIN 碼以解鎖 Windows 完整免安裝版與 macOS 版本下載連結。",
+        dlSub: "請輸入存取 PIN 碼以解鎖 Windows、macOS 與 Android 輕量版下載連結。",
         pinPromptTitle: "請輸入下載 PIN 碼",
-        pinPromptSub: "驗證通過後將立即顯示完整壓縮包下載連結",
+        pinPromptSub: "驗證通過後將立即顯示完整版本下載連結",
         pinSubmit: "解鎖下載",
         pinWrong: "PIN 碼不正確，請重新輸入。",
         dlUnlockedMsg: "✓ 驗證成功，已解鎖完整版本下載",
@@ -795,7 +796,10 @@
         winBtn: "下載 Windows 壓縮包",
         macTitle: "macOS 應用程式安裝版",
         macMeta: "SideScreen_macOS.zip · Apple Silicon / Intel · 執行 install_mac.command 即可安裝至系統「應用程式」(Launchpad / Spotlight)。",
-        macBtn: "下載 macOS 壓縮包"
+        macBtn: "下載 macOS 壓縮包",
+        andTitle: "Android 輕量省電版",
+        andMeta: "SideScreen_Android.apk · ~173 KB · 支援 Type-C OTG 直連、原生 GIF / APNG 動圖匯入、零儲存權限、極致省電。",
+        andBtn: "下載 Android APK"
       },
       en: {
         navFeatures: "Features",
@@ -842,7 +846,7 @@
         s3Title: "60-Byte USB Packet Alignment",
         s3Desc: "Tuned for macOS AppleUSBCDC with 60-byte aligned command packets for rock-solid, zero-desync frame delivery.",
         dlTitle: "Authorized Download Center",
-        dlSub: "Enter the access PIN to unlock the Windows portable bundle and macOS launcher package.",
+        dlSub: "Enter the access PIN to unlock Windows, macOS, and lightweight Android APK downloads.",
         pinPromptTitle: "Enter Access PIN",
         pinPromptSub: "Download links will appear immediately upon verification",
         pinSubmit: "Unlock Downloads",
@@ -853,7 +857,10 @@
         winBtn: "Download Windows ZIP",
         macTitle: "macOS App Installer Package",
         macMeta: "SideScreen_macOS.zip · Apple Silicon & Intel · Run install_mac.command to install SideScreen.app into /Applications.",
-        macBtn: "Download macOS ZIP"
+        macBtn: "Download macOS ZIP",
+        andTitle: "Android Lightweight APK",
+        andMeta: "SideScreen_Android.apk · ~173 KB · Direct USB-C OTG support, native GIF / APNG import, ultra-low battery & zero storage permissions.",
+        andBtn: "Download Android APK"
       }
     };
 
@@ -909,6 +916,7 @@
       const grid = document.getElementById("dlLinksGrid");
       const winUrl = ["downloads", "SideScreen_Portable.zip"].join("/");
       const macUrl = ["downloads", "SideScreen_macOS.zip"].join("/");
+      const andUrl = ["downloads", "SideScreen_Android.apk"].join("/");
       grid.innerHTML = `
         <div class="dl-item">
           <div>
@@ -923,6 +931,13 @@
             <p class="dl-meta" style="margin-top:6px;">${t.macMeta}</p>
           </div>
           <a href="${macUrl}" download class="jelly-btn btn-mint">${t.macBtn}</a>
+        </div>
+        <div class="dl-item">
+          <div>
+            <h3>🤖 ${t.andTitle}</h3>
+            <p class="dl-meta" style="margin-top:6px;">${t.andMeta}</p>
+          </div>
+          <a href="${andUrl}" download class="jelly-btn btn-lavender">${t.andBtn}</a>
         </div>
       `;
     }
