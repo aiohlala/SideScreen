@@ -202,12 +202,14 @@ class SideScreenApp:
         self._scale = get_dpi_scale(self.root)
         sw = self.root.winfo_screenwidth()
         sh = self.root.winfo_screenheight()
-        init_w = min(int(980 * self._scale), int(sw * 0.90))
-        init_h = min(int(680 * self._scale), int(sh * 0.86))
+        base_w = 1020 if sys.platform == "darwin" else 980
+        base_h = 740 if sys.platform == "darwin" else 680
+        init_w = min(int(base_w * self._scale), int(sw * 0.92))
+        init_h = min(int(base_h * self._scale), int(sh * 0.88))
         pos_x = max(0, (sw - init_w) // 2)
         pos_y = max(0, (sh - init_h) // 2)
         self.root.geometry(f"{init_w}x{init_h}+{pos_x}+{pos_y}")
-        self.root.minsize(min(int(760 * self._scale), int(sw * 0.75)), min(int(540 * self._scale), int(sh * 0.72)))
+        self.root.minsize(min(int(780 * self._scale), int(sw * 0.80)), min(int(620 * self._scale), int(sh * 0.78)))
 
         # Window icon
         try:
@@ -339,67 +341,47 @@ class SideScreenApp:
         self._build_right_tabs(right_col)
 
     def _build_left_dock(self, parent: tk.Frame) -> None:
-        # Preview Card
-        prev_card = JellyCard(parent, title="即時畫面預覽", accent=PALETTE["mint"], pad=10)
-        prev_card.pack(fill="both", expand=True, pady=(0, int(10 * self._scale)))
-
-        self.preview_canvas = tk.Canvas(
-            prev_card.inner,
-            width=int(240 * self._scale),
-            height=int(180 * self._scale),
-            bg=PALETTE["surface_soft"],
-            highlightthickness=0,
-        )
-        self.preview_canvas.pack(fill="both", expand=True)
-
-        # Connection & Touch status line
-        self.status_lbl = tk.Label(
-            prev_card.inner,
-            text="連線中...",
-            bg=PALETTE["card"],
-            fg=PALETTE["sky"],
-            font=(FONT_FAMILY, 8, "bold"),
-            anchor="w",
-        )
-        self.status_lbl.pack(fill="x", pady=(6, 0))
-        self.touch_lbl = tk.Label(
-            prev_card.inner,
-            text="觸控感應：輕觸切頁 · 雙擊上頁 · 長按旋轉",
-            bg=PALETTE["card"],
-            fg=PALETTE["text_muted"],
-            font=(FONT_FAMILY, 8),
-            anchor="w",
-        )
-        self.touch_lbl.pack(fill="x", pady=(2, 0))
-
-        # Rotation Card (0 / 90 / 180 / 270)
-        rot_card = JellyCard(parent, title="畫面方向旋轉", accent=PALETTE["sky"], pad=10)
-        rot_card.pack(fill="x", pady=(0, int(10 * self._scale)))
-        rot_grid = tk.Frame(rot_card.inner, bg=PALETTE["card"])
-        rot_grid.pack(fill="x")
-        rot_grid.columnconfigure(0, weight=1, uniform="rot")
-        rot_grid.columnconfigure(1, weight=1, uniform="rot")
-        for idx, (deg, label) in enumerate(self.ROTATION_OPTIONS):
-            r_row, r_col = divmod(idx, 2)
-            is_sel = self.driver.rotate_deg == deg
-            btn = JellyButton(
-                rot_grid,
-                text=label,
-                command=lambda d=deg: self.set_rotation(d),
-                color=PALETTE["sky"] if is_sel else PALETTE["neutral"],
-                text_color="#FFFFFF" if is_sel else PALETTE["text"],
-                height=32,
-                radius=14,
-                font_size=9,
-                bg=PALETTE["card"],
-                active=is_sel,
-            )
-            btn.grid(row=r_row, column=r_col, padx=3, pady=3, sticky="ew")
-            self._rot_buttons[deg] = btn
+        # Bottom Action Pills (pack bottom-first so they are NEVER clipped on smaller screens)
+        act_row = tk.Frame(parent, bg=PALETTE["bg"])
+        act_row.pack(side="bottom", fill="x")
+        act_row.columnconfigure(0, weight=2)
+        act_row.columnconfigure(1, weight=1)
+        act_row.columnconfigure(2, weight=1)
+        JellyButton(
+            act_row,
+            text="背景常駐" if sys.platform == "darwin" else "縮小至托盤",
+            command=self.hide_to_tray,
+            color=PALETTE["mint"],
+            height=34,
+            radius=15,
+            font_size=9,
+            bg=PALETTE["bg"],
+        ).grid(row=0, column=0, padx=(0, 6), sticky="ew")
+        JellyButton(
+            act_row,
+            text="重連",
+            command=self._reconnect,
+            color=PALETTE["neutral"],
+            text_color=PALETTE["text"],
+            height=34,
+            radius=15,
+            font_size=9,
+            bg=PALETTE["bg"],
+        ).grid(row=0, column=1, padx=(0, 6), sticky="ew")
+        JellyButton(
+            act_row,
+            text="結束",
+            command=self.quit_app,
+            color=PALETTE["sakura"],
+            height=34,
+            radius=15,
+            font_size=9,
+            bg=PALETTE["bg"],
+        ).grid(row=0, column=2, sticky="ew")
 
         # System Options Card
         opt_card = JellyCard(parent, title="輪播與低耗能設定", accent=PALETTE["lavender"], pad=10)
-        opt_card.pack(fill="x", pady=(0, int(10 * self._scale)))
+        opt_card.pack(side="bottom", fill="x", pady=(0, int(10 * self._scale)))
 
         row1 = tk.Frame(opt_card.inner, bg=PALETTE["card"])
         row1.pack(fill="x", pady=int(3 * self._scale))
@@ -448,43 +430,63 @@ class SideScreenApp:
             bg=PALETTE["card"],
         ).pack(side="left")
 
-        # Bottom Action Pills
-        act_row = tk.Frame(parent, bg=PALETTE["bg"])
-        act_row.pack(fill="x")
-        act_row.columnconfigure(0, weight=2)
-        act_row.columnconfigure(1, weight=1)
-        act_row.columnconfigure(2, weight=1)
-        JellyButton(
-            act_row,
-            text="背景常駐" if sys.platform == "darwin" else "縮小至托盤",
-            command=self.hide_to_tray,
-            color=PALETTE["mint"],
-            height=34,
-            radius=15,
-            font_size=9,
-            bg=PALETTE["bg"],
-        ).grid(row=0, column=0, padx=(0, 6), sticky="ew")
-        JellyButton(
-            act_row,
-            text="重連",
-            command=self._reconnect,
-            color=PALETTE["neutral"],
-            text_color=PALETTE["text"],
-            height=34,
-            radius=15,
-            font_size=9,
-            bg=PALETTE["bg"],
-        ).grid(row=0, column=1, padx=(0, 6), sticky="ew")
-        JellyButton(
-            act_row,
-            text="結束",
-            command=self.quit_app,
-            color=PALETTE["sakura"],
-            height=34,
-            radius=15,
-            font_size=9,
-            bg=PALETTE["bg"],
-        ).grid(row=0, column=2, sticky="ew")
+        # Rotation Card (0 / 90 / 180 / 270)
+        rot_card = JellyCard(parent, title="畫面方向旋轉", accent=PALETTE["sky"], pad=10)
+        rot_card.pack(side="bottom", fill="x", pady=(0, int(10 * self._scale)))
+        rot_grid = tk.Frame(rot_card.inner, bg=PALETTE["card"])
+        rot_grid.pack(fill="x")
+        rot_grid.columnconfigure(0, weight=1, uniform="rot")
+        rot_grid.columnconfigure(1, weight=1, uniform="rot")
+        for idx, (deg, label) in enumerate(self.ROTATION_OPTIONS):
+            r_row, r_col = divmod(idx, 2)
+            is_sel = self.driver.rotate_deg == deg
+            btn = JellyButton(
+                rot_grid,
+                text=label,
+                command=lambda d=deg: self.set_rotation(d),
+                color=PALETTE["sky"] if is_sel else PALETTE["neutral"],
+                text_color="#FFFFFF" if is_sel else PALETTE["text"],
+                height=32,
+                radius=14,
+                font_size=9,
+                bg=PALETTE["card"],
+                active=is_sel,
+            )
+            btn.grid(row=r_row, column=r_col, padx=3, pady=3, sticky="ew")
+            self._rot_buttons[deg] = btn
+
+        # Preview Card (fills remaining space at top)
+        prev_card = JellyCard(parent, title="即時畫面預覽", accent=PALETTE["mint"], pad=10)
+        prev_card.pack(side="top", fill="both", expand=True, pady=(0, int(10 * self._scale)))
+
+        self.preview_canvas = tk.Canvas(
+            prev_card.inner,
+            width=int(240 * self._scale),
+            height=int(140 * self._scale),
+            bg=PALETTE["surface_soft"],
+            highlightthickness=0,
+        )
+        self.preview_canvas.pack(fill="both", expand=True)
+
+        # Connection & Touch status line
+        self.status_lbl = tk.Label(
+            prev_card.inner,
+            text="連線中...",
+            bg=PALETTE["card"],
+            fg=PALETTE["sky"],
+            font=(FONT_FAMILY, 8, "bold"),
+            anchor="w",
+        )
+        self.status_lbl.pack(fill="x", pady=(6, 0))
+        self.touch_lbl = tk.Label(
+            prev_card.inner,
+            text="觸控感應：輕觸切頁 · 雙擊上頁 · 長按旋轉",
+            bg=PALETTE["card"],
+            fg=PALETTE["text_muted"],
+            font=(FONT_FAMILY, 8),
+            anchor="w",
+        )
+        self.touch_lbl.pack(fill="x", pady=(2, 0))
 
     def _build_right_tabs(self, parent: tk.Frame) -> None:
         tab_bar = tk.Frame(parent, bg=PALETTE["bg"])
