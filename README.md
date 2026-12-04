@@ -33,9 +33,6 @@ python app_gui.py
 ```
 
 ### macOS (Apple Silicon / Intel)
-- 雙擊 `start_mac.command`（自動建立 `.venv` 並安裝相依套件），或於終端機執行：
-```bash
-chmod +x start_mac.command
-./start_mac.command
-```
+- **安裝至「應用程式」（推薦）**：對 `install_mac.command` 按右鍵 →「打開」（或在終端機執行 `./install_mac.command`），會自動建立環境並安裝 **`/Applications/SideScreen.app`**，之後即可從 Launchpad、Spotlight 或「應用程式」直接開啟。
+- **直接免安裝執行**：雙擊或執行 `./start_mac.command`。
 - macOS 版已針對 `AppleUSBCDC` 實作 60-byte USB Full-Speed 指令封包對齊，推幀穩定流暢，並原生支援 `PingFang TC` 繁體中文字型與選單列控制。

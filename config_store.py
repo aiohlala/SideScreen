@@ -10,7 +10,12 @@ from typing import Any, Dict
 
 
 def get_app_data_dir() -> Path:
-    """Return writable persistent data directory (next to exe or AppData fallback)."""
+    """Return writable persistent data directory (env override, next to exe, or AppData fallback)."""
+    env_dir = os.environ.get("SIDESCREEN_DATA_DIR")
+    if env_dir:
+        p = Path(env_dir).expanduser()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
         candidate = exe_dir / "SideScreenData"
