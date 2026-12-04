@@ -137,17 +137,21 @@ class MainActivity : Activity() {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(usbReceiver, filter, RECEIVER_NOT_EXPORTED)
+            registerReceiver(usbReceiver, filter, RECEIVER_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
             registerReceiver(usbReceiver, filter)
         }
 
-        val svcIntent = Intent(this, SideScreenService::class.java)
-        startForegroundService(svcIntent)
-        bindService(svcIntent, conn, Context.BIND_AUTO_CREATE)
-
         setContentView(buildRootLayout())
+
+        val svcIntent = Intent(this, SideScreenService::class.java)
+        try {
+            startForegroundService(svcIntent)
+        } catch (_: Exception) {
+            try { startService(svcIntent) } catch (_: Exception) {}
+        }
+        bindService(svcIntent, conn, Context.BIND_AUTO_CREATE)
     }
 
     override fun onResume() {
@@ -1109,7 +1113,6 @@ class MainActivity : Activity() {
         private val bmpPaint = Paint().apply { isFilterBitmap = false }
 
         fun updatePreview(bmp: Bitmap?, flashing: Boolean) {
-            bitmap?.recycle()
             bitmap = bmp
             touchLit = flashing
             invalidate()

@@ -163,14 +163,14 @@ class SideScreenService : Service() {
             .setOngoing(true)
             .build()
 
-        if (Build.VERSION.SDK_INT >= 34) {
-            try {
-                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-            } catch (_: Exception) {
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
                 startForeground(NOTIF_ID, notif)
             }
-        } else {
-            startForeground(NOTIF_ID, notif)
+        } catch (_: Exception) {
+            // Do not crash if OEM ROM blocks FGS before notification permission is granted
         }
     }
 
@@ -308,7 +308,6 @@ class SideScreenService : Service() {
                         driver.pushBitmap(bmp, force = forcePush)
                     }
                     synchronized(stateLock) {
-                        latestPreview?.recycle()
                         latestPreview = bmp
                     }
                     forcePush = false
