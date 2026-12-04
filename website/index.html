@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SideScreen — 0.96" USB 彩色副屏控制台 (Windows &amp; macOS)</title>
+  <meta name="description" content="SideScreen 是專為 0.96 吋 USB 彩色副屏打造的極簡日系果凍風控制台。零原廠執行檔、純本機 Python 控制、僅寫入螢幕 GRAM，完整支援 Windows 與 macOS。" />
+  <meta property="og:title" content="SideScreen — 0.96&quot; USB 彩色副屏控制台" />
+  <meta property="og:description" content="零原廠程式 · 純本機 GRAM 即時控制 · 支援性能監控、動態氛圍、電子相簿、時鐘與台日美股/加密貨幣 K 線。" />
+  <meta property="og:image" content="https://aiohlala.github.io/SideScreen/assets/preview-ui.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F3F6FD;
+      --card: #FFFFFF;
+      --card-border: #E1E8F5;
+      --surface-soft: #F7F9FE;
+      --text: #2D3748;
+      --text-muted: #64748B;
+      --mint: #42C6A0;
+      --mint-soft: #E5F9F2;
+      --sakura: #FF7E9D;
+      --sakura-soft: #FFEBF0;
+      --sky: #56B4FF;
+      --sky-soft: #E6F4FF;
+      --lavender: #8B7CFF;
+      --lavender-soft: #EFEBFF;
+      --peach: #FF9B66;
+      --peach-soft: #FFF0E6;
+      --amber: #F5A623;
+      --amber-soft: #FFF5E0;
+      --danger: #FF6B7D;
+      --shadow: 0 12px 32px rgba(45, 55, 72, 0.06);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
+      background: radial-gradient(circle at 12% 8%, #E6F4FF 0%, transparent 36%),
+                  radial-gradient(circle at 88% 12%, #FFEBF0 0%, transparent 34%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(243, 246, 253, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(225, 232, 245, 0.8);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #6BC5FF, #4299E1);
+      box-shadow: inset 0 2px 6px rgba(255,255,255,0.6), 0 4px 12px rgba(86,180,255,0.35);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+
+    .lang-pill {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .lang-pill button {
+      border: 0;
+      background: transparent;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .lang-pill button.active {
+      background: var(--sky);
+      color: #fff;
+    }
+
+    /* Jelly Buttons */
+    .jelly-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.16s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .jelly-btn::before {
+      content: "";
+      position: absolute;
+      inset: 2px 6px auto 6px;
+      height: 44%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .jelly-btn:hover { transform: translateY(-2px); filter: brightness(1.03); }
+    .jelly-btn:active { transform: translateY(0); }
+    .btn-sky { background: linear-gradient(135deg, #56B4FF, #3B9EFF); color: #fff; box-shadow: 0 8px 20px rgba(86, 180, 255, 0.34); }
+    .btn-mint { background: linear-gradient(135deg, #42C6A0, #2DB58D); color: #fff; box-shadow: 0 8px 20px rgba(66, 198, 160, 0.32); }
+    .btn-lavender { background: linear-gradient(135deg, #8B7CFF, #7464F8); color: #fff; box-shadow: 0 8px 20px rgba(139, 124, 255, 0.32); }
+    .btn-soft { background: var(--card); color: var(--text); border: 1px solid var(--card-border); box-shadow: 0 4px 12px rgba(45, 55, 72, 0.05); }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 48px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--mint-soft);
+      color: #1F8F6E;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(2.1rem, 4vw, 3.1rem);
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #3B9EFF, #8B7CFF);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p {
+      color: var(--text-muted);
+      font-size: 1.04rem;
+      margin-bottom: 28px;
+      max-width: 540px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .platform-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .platform-badges span {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* Interactive Dongle Simulator Card */
+    .sim-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .sim-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #219E7A;
+    }
+    .live-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 4px rgba(66, 198, 160, 0.22);
+    }
+    .dongle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 0;
+    }
+    .usb-plug {
+      width: 28px;
+      height: 54px;
+      background: linear-gradient(180deg, #E2E8F0, #CBD5E1, #94A3B8);
+      border: 2px solid #94A3B8;
+      border-right: 0;
+      border-radius: 6px 0 0 6px;
+      position: relative;
+    }
+    .usb-plug::before, .usb-plug::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      width: 10px;
+      height: 9px;
+      background: #475569;
+      border-radius: 2px;
+    }
+    .usb-plug::before { top: 10px; }
+    .usb-plug::after { bottom: 10px; }
+
+    .dongle-body {
+      background: linear-gradient(145deg, #252E46, #171D2E);
+      border: 2px solid #3A476A;
+      border-radius: 18px;
+      padding: 14px 18px 14px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 18px 36px rgba(23, 29, 46, 0.28);
+    }
+    #simCanvas {
+      width: 240px;
+      height: 120px;
+      border-radius: 6px;
+      background: #0A0C14;
+      image-rendering: pixelated;
+      border: 1px solid #0F172A;
+    }
+    .touch-zone {
+      width: 24px;
+      height: 76px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px dashed rgba(255,255,255,0.16);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .touch-zone:hover { background: rgba(66, 198, 160, 0.16); border-color: var(--mint); }
+    .touch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #475569;
+      transition: 0.2s;
+    }
+    .touch-zone:hover .touch-dot, .touch-zone.active .touch-dot {
+      background: var(--mint);
+      box-shadow: 0 0 10px var(--mint);
+    }
+    .sim-modes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .mode-chip {
+      border: 1px solid var(--card-border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.18s;
+    }
+    .mode-chip.active {
+      background: var(--lavender);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(139, 124, 255, 0.3);
+    }
+    .sim-hint {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    .section-head { text-align: center; margin-bottom: 34px; }
+    .section-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--lavender);
+      background: var(--lavender-soft);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .section-head p { color: var(--text-muted); max-width: 620px; margin: 0 auto; }
+
+    /* Screenshot showcase */
+    .ui-frame {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 26px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .ui-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 16px;
+    }
+
+    /* Feature Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); }
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 14px;
+      font-weight: 800;
+    }
+    .card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
+    .card p { font-size: 0.92rem; color: var(--text-muted); }
+
+    /* Security Strip */
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .sec-card {
+      background: linear-gradient(180deg, #FFFFFF, #F8FAFF);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 22px;
+    }
+    .sec-pill {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    /* PIN-Protected Download Center */
+    .download-box {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 36px;
+      box-shadow: var(--shadow);
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .pin-panel {
+      text-align: center;
+      padding: 12px 0;
+    }
+    .lock-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: var(--sky-soft);
+      color: #2B8AE6;
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      margin: 0 auto 14px;
+    }
+    .pin-form {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .pin-input {
+      width: 190px;
+      height: 48px;
+      border-radius: 999px;
+      border: 2px solid var(--card-border);
+      background: var(--surface-soft);
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.35em;
+      color: var(--text);
+      outline: none;
+      transition: 0.2s;
+    }
+    .pin-input:focus { border-color: var(--sky); background: #fff; box-shadow: 0 0 0 4px rgba(86,180,255,0.18); }
+    .pin-error {
+      margin-top: 12px;
+      min-height: 22px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--danger);
+    }
+
+    .dl-unlocked {
+      display: none;
+      animation: fadeUp 0.35s ease;
+    }
+    .dl-unlocked.visible { display: block; }
+    .dl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+    .dl-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .dl-item h3 { font-size: 1.08rem; font-weight: 800; }
+    .dl-meta { font-size: 0.84rem; color: var(--text-muted); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 34px 0 46px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    footer .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    footer a:hover { color: var(--sky); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 36px; }
+      .grid-3, .security-grid, .dl-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-badge">0.96"</span>
+        <span>SideScreen</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" data-i18n="navFeatures">六大模式</a>
+        <a href="#preview" data-i18n="navPreview">介面預覽</a>
+        <a href="#security" data-i18n="navSecurity">安全架構</a>
+        <a href="#download" data-i18n="navDownload">軟體下載</a>
+      </nav>
+      <div class="nav-right">
+        <div class="lang-pill" role="group" aria-label="Language">
+          <button id="btnZh" class="active" onclick="setLang('zh')">中文</button>
+          <button id="btnEn" onclick="setLang('en')">EN</button>
+        </div>
+        <a href="https://aiohlala.github.io/apps/" class="jelly-btn btn-soft" style="padding: 8px 14px; font-size: 0.84rem;" data-i18n="backApps">← Ohlala Apps</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow">0.96" USB 彩色副屏 · 零原廠程式安全控制</div>
+        <h1>
+          <span data-i18n="heroTitle1">純淨極簡</span><br />
+          <span style="background:none;color:var(--text);" data-i18n="heroTitle2">桌面 0.96 吋副屏控制台</span>
+        </h1>
+        <p data-i18n="heroDesc">
+          完全由本機 Python 驅動 WCH CH32x035 (VID 1A86:FE0C) 迷你 USB 彩色副屏。免裝來路不明的原廠程式、不寫入板載 Flash，即插即用監控效能、即時台日美股與加密貨幣 K 線、動態氛圍與電子相簿。
+        </p>
+        <div class="hero-actions">
+          <a href="#download" class="jelly-btn btn-sky" data-i18n="ctaDownload">前往下載專區</a>
+          <a href="https://github.com/aiohlala/SideScreen" target="_blank" rel="noopener" class="jelly-btn btn-soft">GitHub Repo</a>
+        </div>
+        <div class="platform-badges">
+          <span>Windows 10 / 11</span>
+          <span>macOS Apple Silicon &amp; Intel</span>
+          <span>160×80 / 80×160 自動旋轉</span>
+          <span>ADC 觸控感應</span>
+        </div>
+      </div>
+
+      <!-- Interactive Hardware Simulator -->
+      <div class="sim-card">
+        <div class="sim-header">
+          <span class="live-dot" data-i18n="simTitle">0.96" 實體螢幕即時模擬</span>
+          <span>160 × 80 · RGB565</span>
+        </div>
+        <div class="dongle-wrap">
+          <div class="usb-plug" aria-hidden="true"></div>
+          <div class="dongle-body">
+            <canvas id="simCanvas" width="160" height="80"></canvas>
+            <div class="touch-zone" id="touchZone" title="點擊模擬右側觸控感應區切換模式" onclick="nextSimMode()">
+              <div class="touch-dot"></div>
+            </div>
+          </div>
+        </div>
+        <div class="sim-modes" id="simModeBar">
+          <button class="mode-chip active" onclick="setSimMode(0)" data-i18n="mSys">性能監控</button>
+          <button class="mode-chip" onclick="setSimMode(1)" data-i18n="mMarket">股票 / 幣價</button>
+          <button class="mode-chip" onclick="setSimMode(2)" data-i18n="mClock">桌面時鐘</button>
+          <button class="mode-chip" onclick="setSimMode(3)" data-i18n="mAmbient">動態氛圍</button>
+        </div>
+        <p class="sim-hint" data-i18n="simHint">點擊右側虛線感應區，模擬實體硬體輕觸切頁</p>
+      </div>
+    </section>
+
+    <!-- 6 Modes -->
+    <section id="features">
+      <div class="section-head">
+        <span class="section-tag">6 Display Widgets</span>
+        <h2 data-i18n="featTitle">六大專屬顯示模式，橫放直立皆完美</h2>
+        <p data-i18n="featSub">每個模組皆內建 160×80 橫向與 80×160 直立雙版面，長按副屏觸控區即可一秒旋轉方向。</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-icon" style="background:var(--mint-soft);color:#209D78;">⚡</div>
+          <h3 data-i18n="f1Title">性能監控屏</h3>
+          <p data-i18n="f1Desc">即時追蹤 CPU 核心負載、記憶體、硬碟空間（Windows C: / macOS 根磁碟）、電池電量或即時下載網速。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" style="background:var(--lavender-soft);color:#6B5CE7;">📈</div>
+          <h3 data-i18n="f2Title">股票 / 加密貨幣 K 線</h3>
+          <p data-i18n="f2Desc">支援台股 (.TW)、日股 (.T)、美股與 Binance 加密貨幣，支援大字價格與 8 種週期即時蠟燭圖、紅漲綠跌切換與清單輪播。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" style="background:var(--sakura-soft);color:#E5537B;">🌸</div>
+          <h3 data-i18n="f3Title">動態氛圍屏</h3>
+          <p data-i18n="f3Desc">內建櫻花、海浪、極光、暖爐與 3 款助眠小夜燈特效，支援匯入自訂 GIF / MP4 / MOV 影片並自動最佳化輪播。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" style="background:var(--peach-soft);color:#DF7136;">🖼️</div>
+          <h3 data-i18n="f4Title">電子相簿</h3>
+          <p data-i18n="f4Desc">相片、GIF 與短片自由混搭，匯入時保留原始長寬比不預先裁切，隨時切換「滿版裁切」或「原比例置中」。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" style="background:var(--sky-soft);color:#2585D6;">🕒</div>
+          <h3 data-i18n="f5Title">桌面時鐘</h3>
+          <p data-i18n="f5Desc">提供賽博龐克、傳統指針、日系果凍與極簡白字 4 種主題，搭配低耗能智慧去重推幀，長駐桌面極省資源。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" style="background:var(--amber-soft);color:#C97D10;">⏰</div>
+          <h3 data-i18n="f6Title">通知看板 &amp; 閃爍鬧鐘</h3>
+          <p data-i18n="f6Desc">自由輸入中英文備忘公告；支援每日重複或單次定時鬧鐘，時間到時螢幕高對比閃爍並響鈴，輕觸副屏即可關閉。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- UI Preview -->
+    <section id="preview">
+      <div class="section-head">
+        <span class="section-tag">Jelly Console UI</span>
+        <h2 data-i18n="prevTitle">日系果凍風跨平台控制台</h2>
+        <p data-i18n="prevSub">支援 Windows 與 macOS 原生繁體中文字型、即時副屏預覽與背景常駐控制。</p>
+      </div>
+      <div class="ui-frame">
+        <img src="assets/preview-ui.jpg" alt="SideScreen macOS Console Preview" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- Hardware Security -->
+    <section id="security">
+      <div class="section-head">
+        <span class="section-tag">Hardware Safety</span>
+        <h2 data-i18n="secTitle">兩條不可妥協的安全紅線</h2>
+        <p data-i18n="secSub">自己掌控每一行通訊程式碼，安心插在主力工作機上。</p>
+      </div>
+      <div class="security-grid">
+        <div class="sec-card">
+          <span class="sec-pill" style="background:var(--mint-soft);color:#1E8F6D;" data-i18n="s1Tag">ZERO OEM BINARY</span>
+          <h3 data-i18n="s1Title">完全棄用賣家原廠執行檔</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin-top:6px;" data-i18n="s1Desc">透過標準 USB CDC 虛擬序列埠直接與 MSN01 裝置通訊，不執行任何來源不明的閉源程式。</p>
+        </div>
+        <div class="sec-card">
+          <span class="sec-pill" style="background:var(--sky-soft);color:#207FD1;" data-i18n="s2Tag">VOLATILE GRAM ONLY</span>
+          <h3 data-i18n="s2Title">絕不寫入板載 SPI Flash</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin-top:6px;" data-i18n="s2Desc">所有畫面均於本機即時渲染為 RGB565 推送至螢幕 GRAM，拔線即復原，不損耗 Flash 壽命。</p>
+        </div>
+        <div class="sec-card">
+          <span class="sec-pill" style="background:var(--lavender-soft);color:#6556E3;" data-i18n="s3Tag">MACOS CDC TUNED</span>
+          <h3 data-i18n="s3Title">跨平台 USB 封包對齊最佳化</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin-top:6px;" data-i18n="s3Desc">針對 macOS AppleUSBCDC 實作 60-byte 指令封包對齊，解決 64-byte USB 端點失步問題，推幀流暢穩定。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIN-Protected Download Center -->
+    <section id="download">
+      <div class="section-head">
+        <span class="section-tag">Private Release</span>
+        <h2 data-i18n="dlTitle">授權下載專區</h2>
+        <p data-i18n="dlSub">請輸入存取 PIN 碼以解鎖 Windows 完整免安裝版與 macOS 版本下載連結。</p>
+      </div>
+
+      <div class="download-box">
+        <div class="pin-panel" id="pinPanel">
+          <div class="lock-icon">🔒</div>
+          <h3 data-i18n="pinPromptTitle">請輸入下載 PIN 碼</h3>
+          <p style="font-size:0.9rem;color:var(--text-muted);margin-top:4px;" data-i18n="pinPromptSub">驗證通過後將立即顯示完整壓縮包下載連結</p>
+          <form class="pin-form" onsubmit="verifyPin(event)">
+            <input
+              id="pinInput"
+              class="pin-input"
+              type="password"
+              inputmode="numeric"
+              maxlength="8"
+              autocomplete="off"
+              placeholder="••••"
+              aria-label="PIN Code"
+              required
+            />
+            <button type="submit" class="jelly-btn btn-sky" data-i18n="pinSubmit">解鎖下載</button>
+          </form>
+          <div class="pin-error" id="pinError"></div>
+        </div>
+
+        <div class="dl-unlocked" id="dlUnlocked">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+            <strong style="color:#1E8F6D;font-size:1rem;" data-i18n="dlUnlockedMsg">✓ 驗證成功，已解鎖完整版本下載</strong>
+            <span style="font-size:0.82rem;color:var(--text-muted);">Windows &amp; macOS</span>
+          </div>
+          <div class="dl-grid" id="dlLinksGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://aiohlala.github.io/apps/">Ohlala Apps</a>
+        <a href="https://github.com/aiohlala/SideScreen" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+      <p>© 2026 SideScreen · Crafted by Ohlala · Local-first &amp; Privacy-focused</p>
+    </div>
+  </footer>
+
+  <script>
+    const I18N = {
+      zh: {
+        navFeatures: "六大模式",
+        navPreview: "介面預覽",
+        navSecurity: "安全架構",
+        navDownload: "軟體下載",
+        backApps: "← Ohlala Apps",
+        eyebrow: "0.96\" USB 彩色副屏 · 零原廠程式安全控制",
+        heroTitle1: "純淨極簡",
+        heroTitle2: "桌面 0.96 吋副屏控制台",
+        heroDesc: "完全由本機 Python 驅動 WCH CH32x035 (VID 1A86:FE0C) 迷你 USB 彩色副屏。免裝來路不明的原廠程式、不寫入板載 Flash，即插即用監控效能、即時台日美股與加密貨幣 K 線、動態氛圍與電子相簿。",
+        ctaDownload: "前往下載專區",
+        simTitle: "0.96\" 實體螢幕即時模擬",
+        mSys: "性能監控",
+        mMarket: "股票 / 幣價",
+        mClock: "桌面時鐘",
+        mAmbient: "動態氛圍",
+        simHint: "點擊右側虛線感應區，模擬實體硬體輕觸切頁",
+        featTitle: "六大專屬顯示模式，橫放直立皆完美",
+        featSub: "每個模組皆內建 160×80 橫向與 80×160 直立雙版面，長按副屏觸控區即可一秒旋轉方向。",
+        f1Title: "性能監控屏",
+        f1Desc: "即時追蹤 CPU 核心負載、記憶體、硬碟空間（Windows C: / macOS 根磁碟）、電池電量或即時下載網速。",
+        f2Title: "股票 / 加密貨幣 K 線",
+        f2Desc: "支援台股 (.TW)、日股 (.T)、美股與 Binance 加密貨幣，支援大字價格與 8 種週期即時蠟燭圖、紅漲綠跌切換與清單輪播。",
+        f3Title: "動態氛圍屏",
+        f3Desc: "內建櫻花、海浪、極光、暖爐與 3 款助眠小夜燈特效，支援匯入自訂 GIF / MP4 / MOV 影片並自動最佳化輪播。",
+        f4Title: "電子相簿",
+        f4Desc: "相片、GIF 與短片自由混搭，匯入時保留原始長寬比不預先裁切，隨時切換「滿版裁切」或「原比例置中」。",
+        f5Title: "桌面時鐘",
+        f5Desc: "提供賽博龐克、傳統指針、日系果凍與極簡白字 4 種主題，搭配低耗能智慧去重推幀，長駐桌面極省資源。",
+        f6Title: "通知看板 & 閃爍鬧鐘",
+        f6Desc: "自由輸入中英文備忘公告；支援每日重複或單次定時鬧鐘，時間到時螢幕高對比閃爍並響鈴，輕觸副屏即可關閉。",
+        prevTitle: "日系果凍風跨平台控制台",
+        prevSub: "支援 Windows 與 macOS 原生繁體中文字型、即時副屏預覽與背景常駐控制。",
+        secTitle: "兩條不可妥協的安全紅線",
+        secSub: "自己掌控每一行通訊程式碼，安心插在主力工作機上。",
+        s1Tag: "ZERO OEM BINARY",
+        s1Title: "完全棄用賣家原廠執行檔",
+        s1Desc: "透過標準 USB CDC 虛擬序列埠直接與 MSN01 裝置通訊，不執行任何來源不明的閉源程式。",
+        s2Tag: "VOLATILE GRAM ONLY",
+        s2Title: "絕不寫入板載 SPI Flash",
+        s2Desc: "所有畫面均於本機即時渲染為 RGB565 推送至螢幕 GRAM，拔線即復原，不損耗 Flash 壽命。",
+        s3Tag: "MACOS CDC TUNED",
+        s3Title: "跨平台 USB 封包對齊最佳化",
+        s3Desc: "針對 macOS AppleUSBCDC 實作 60-byte 指令封包對齊，解決 64-byte USB 端點失步問題，推幀流暢穩定。",
+        dlTitle: "授權下載專區",
+        dlSub: "請輸入存取 PIN 碼以解鎖 Windows 完整免安裝版與 macOS 版本下載連結。",
+        pinPromptTitle: "請輸入下載 PIN 碼",
+        pinPromptSub: "驗證通過後將立即顯示完整壓縮包下載連結",
+        pinSubmit: "解鎖下載",
+        pinWrong: "PIN 碼不正確，請重新輸入。",
+        dlUnlockedMsg: "✓ 驗證成功，已解鎖完整版本下載",
+        winTitle: "Windows 免安裝完整版",
+        winMeta: "SideScreen_Portable.zip · ~55 MB · 內含 SideScreen.exe 與 ffmpeg.exe，解壓縮即可直接執行。",
+        winBtn: "下載 Windows 壓縮包",
+        macTitle: "macOS 一鍵啟動版",
+        macMeta: "SideScreen_macOS.zip · Apple Silicon / Intel · 內含 start_mac.command 自動建立環境並啟動。",
+        macBtn: "下載 macOS 壓縮包"
+      },
+      en: {
+        navFeatures: "Features",
+        navPreview: "Console UI",
+        navSecurity: "Safety",
+        navDownload: "Downloads",
+        backApps: "← Ohlala Apps",
+        eyebrow: "0.96\" USB Mini Display · Zero OEM Binary",
+        heroTitle1: "Minimal & Safe",
+        heroTitle2: "0.96\" USB SideScreen Console",
+        heroDesc: "Pure local Python controller for WCH CH32x035 (VID 1A86:FE0C) 0.96-inch USB color displays. Zero untrusted vendor binaries, volatile GRAM-only rendering, supporting system telemetry, live stock/crypto K-lines, ambient animations, and photo albums on Windows & macOS.",
+        ctaDownload: "Go to Downloads",
+        simTitle: "0.96\" Hardware Display Simulator",
+        mSys: "System",
+        mMarket: "Stocks / Crypto",
+        mClock: "Clock",
+        mAmbient: "Ambient",
+        simHint: "Tap the dotted touch area on the right bezel to switch modes",
+        featTitle: "Six Dedicated Display Modes, Landscape & Portrait",
+        featSub: "Every widget ships with both 160×80 landscape and 80×160 portrait layouts. Long-press the touch zone to rotate.",
+        f1Title: "System Monitor",
+        f1Desc: "Live CPU, RAM, disk usage (Windows C: / macOS root), battery status, or real-time network throughput.",
+        f2Title: "Stock & Crypto K-Lines",
+        f2Desc: "Supports TW (.TW), JP (.T), US stocks and Binance crypto with 8 timeframes, candlestick charts, and watchlist rotation.",
+        f3Title: "Dynamic Ambient",
+        f3Desc: "7 built-in effects (sakura, ocean, aurora, fireplace & 3 sleep night lights) plus custom GIF / MP4 / MOV video import.",
+        f4Title: "Electronic Photo Album",
+        f4Desc: "Mix photos, GIFs, and short clips with original aspect ratios preserved; toggle cover crop or full-frame anytime.",
+        f5Title: "Desktop Clock",
+        f5Desc: "4 themes (Cyberpunk, Analog, Jelly, Minimal) with smart static-frame deduplication for ultra-low CPU usage.",
+        f6Title: "Notice Board & Flash Alarm",
+        f6Desc: "Custom bilingual notes and scheduled alarms with high-contrast flashing alerts dismissed by touching the bezel.",
+        prevTitle: "Japanese Jelly-Style Cross-Platform Console",
+        prevSub: "Native CJK typography on Windows & macOS, live bezel preview, and background tray/menu bar operation.",
+        secTitle: "Two Non-Negotiable Hardware Safety Rules",
+        secSub: "Full visibility over every byte sent to your USB display.",
+        s1Tag: "ZERO OEM BINARY",
+        s1Title: "No Vendor Executables",
+        s1Desc: "Communicates directly over standard USB CDC serial with pure local Python—never runs opaque vendor software.",
+        s2Tag: "VOLATILE GRAM ONLY",
+        s2Title: "Never Writes to SPI Flash",
+        s2Desc: "All frames are rendered on your computer and streamed to volatile display GRAM; unplugging restores factory state.",
+        s3Tag: "MACOS CDC TUNED",
+        s3Title: "60-Byte USB Packet Alignment",
+        s3Desc: "Tuned for macOS AppleUSBCDC with 60-byte aligned command packets for rock-solid, zero-desync frame delivery.",
+        dlTitle: "Authorized Download Center",
+        dlSub: "Enter the access PIN to unlock the Windows portable bundle and macOS launcher package.",
+        pinPromptTitle: "Enter Access PIN",
+        pinPromptSub: "Download links will appear immediately upon verification",
+        pinSubmit: "Unlock Downloads",
+        pinWrong: "Incorrect PIN. Please try again.",
+        dlUnlockedMsg: "✓ Verified — Downloads Unlocked",
+        winTitle: "Windows Portable Bundle",
+        winMeta: "SideScreen_Portable.zip · ~55 MB · Includes SideScreen.exe and ffmpeg.exe. Extract and run.",
+        winBtn: "Download Windows ZIP",
+        macTitle: "macOS Quick-Start Package",
+        macMeta: "SideScreen_macOS.zip · Apple Silicon & Intel · Includes start_mac.command for one-click setup.",
+        macBtn: "Download macOS ZIP"
+      }
+    };
+
+    let currentLang = "zh";
+    let unlocked = false;
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang === "zh" ? "zh-TW" : "en";
+      document.getElementById("btnZh").classList.toggle("active", lang === "zh");
+      document.getElementById("btnEn").classList.toggle("active", lang === "en");
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+      if (unlocked) renderDownloadLinks();
+    }
+
+    // Salted SHA-256 verification (no plaintext PIN anywhere in source)
+    const EXPECTED_HASH = "7d4cb408c222519ddbb08d3fc42464e7b4884afbec118eb9725ace94dce53e7c";
+
+    async function sha256Hex(str) {
+      const buf = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function verifyPin(e) {
+      e.preventDefault();
+      const input = document.getElementById("pinInput");
+      const err = document.getElementById("pinError");
+      const val = (input.value || "").trim();
+      err.textContent = "";
+      try {
+        const hash = await sha256Hex("sidescreen:v1:" + val);
+        if (hash === EXPECTED_HASH) {
+          unlocked = true;
+          document.getElementById("pinPanel").style.display = "none";
+          document.getElementById("dlUnlocked").classList.add("visible");
+          renderDownloadLinks();
+        } else {
+          err.textContent = I18N[currentLang].pinWrong;
+          input.value = "";
+          input.focus();
+        }
+      } catch (_ex) {
+        err.textContent = I18N[currentLang].pinWrong;
+      }
+    }
+
+    function renderDownloadLinks() {
+      const t = I18N[currentLang];
+      const grid = document.getElementById("dlLinksGrid");
+      const winUrl = ["downloads", "SideScreen_Portable.zip"].join("/");
+      const macUrl = ["downloads", "SideScreen_macOS.zip"].join("/");
+      grid.innerHTML = `
+        <div class="dl-item">
+          <div>
+            <h3>🪟 ${t.winTitle}</h3>
+            <p class="dl-meta" style="margin-top:6px;">${t.winMeta}</p>
+          </div>
+          <a href="${winUrl}" download class="jelly-btn btn-sky">${t.winBtn}</a>
+        </div>
+        <div class="dl-item">
+          <div>
+            <h3>🍎 ${t.macTitle}</h3>
+            <p class="dl-meta" style="margin-top:6px;">${t.macMeta}</p>
+          </div>
+          <a href="${macUrl}" download class="jelly-btn btn-mint">${t.macBtn}</a>
+        </div>
+      `;
+    }
+
+    // Interactive 160x80 Canvas Simulator
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+    let simMode = 0;
+    let simTick = 0;
+
+    function setSimMode(idx) {
+      simMode = idx % 4;
+      document.querySelectorAll(".mode-chip").forEach((b, i) => b.classList.toggle("active", i === simMode));
+      drawSim();
+    }
+
+    function nextSimMode() {
+      const tz = document.getElementById("touchZone");
+      tz.classList.add("active");
+      setTimeout(() => tz.classList.remove("active"), 260);
+      setSimMode((simMode + 1) % 4);
+    }
+
+    function drawSim() {
+      simTick++;
+      ctx.fillStyle = "#0A0C14";
+      ctx.fillRect(0, 0, 160, 80);
+
+      if (simMode === 0) {
+        // System monitor
+        const cpu = Math.round(24 + Math.sin(simTick * 0.2) * 8);
+        const ram = 58;
+        const disk = 74;
+        const net = Math.round(180 + Math.cos(simTick * 0.25) * 60);
+        const tiles = [
+          [2, 2, "核心", cpu + "%", "#69E1FF", cpu],
+          [81, 2, "內存", ram + "%", "#D27DFF", ram],
+          [2, 41, "硬碟", disk + "%", "#6ED2FF", disk],
+          [81, 41, "網速", net + "K", "#48E6AA", 55]
+        ];
+        tiles.forEach(([x, y, lbl, val, col, pct]) => {
+          ctx.fillStyle = "#141826";
+          ctx.fillRect(x, y, 76, 36);
+          ctx.strokeStyle = "#2A324C";
+          ctx.strokeRect(x + 0.5, y + 0.5, 75, 35);
+          ctx.fillStyle = "#CDA5FF";
+          ctx.font = "bold 9px sans-serif";
+          ctx.fillText(lbl, x + 5, y + 12);
+          ctx.fillStyle = col;
+          ctx.font = "bold 14px monospace";
+          ctx.fillText(val, x + 36, y + 22);
+          ctx.fillStyle = "#22283C";
+          ctx.fillRect(x + 5, y + 29, 66, 3);
+          ctx.fillStyle = col;
+          ctx.fillRect(x + 5, y + 29, Math.round(66 * pct / 100), 3);
+        });
+      } else if (simMode === 1) {
+        // Market K-Line
+        ctx.fillStyle = "#F8FAFC";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText("元大台灣50", 6, 14);
+        ctx.fillStyle = "#48E6AA";
+        ctx.font = "bold 9px monospace";
+        ctx.fillText("+1.28%", 116, 14);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "bold 16px monospace";
+        ctx.fillText("96.40", 6, 33);
+        ctx.fillStyle = "#94A3B8";
+        ctx.font = "8px monospace";
+        ctx.fillText("[15m]", 122, 28);
+        const bars = [18, 22, 19, 25, 28, 24, 30, 27, 34, 31, 36, 33, 39, 37, 42, 40];
+        bars.forEach((h, i) => {
+          const up = i === 0 || h >= bars[i - 1];
+          ctx.fillStyle = up ? "#FF5B77" : "#42C6A0";
+          const bx = 8 + i * 9;
+          const by = 74 - Math.round(h * 0.72);
+          ctx.fillRect(bx, by, 5, Math.max(4, Math.round(h * 0.35)));
+        });
+      } else if (simMode === 2) {
+        // Cyberpunk Clock
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const ss = String(d.getSeconds()).padStart(2, "0");
+        ctx.strokeStyle = "#38BDF8";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(4, 4, 152, 72);
+        ctx.fillStyle = "#38BDF8";
+        ctx.font = "bold 28px monospace";
+        ctx.fillText(`${hh}:${mm}`, 16, 46);
+        ctx.fillStyle = "#F472B6";
+        ctx.font = "bold 13px monospace";
+        ctx.fillText(`:${ss}`, 114, 46);
+        ctx.fillStyle = "#94A3B8";
+        ctx.font = "9px monospace";
+        ctx.fillText(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, 18, 65);
+      } else {
+        // Ambient Sakura
+        const grad = ctx.createLinearGradient(0, 0, 160, 80);
+        grad.addColorStop(0, "#1D1633");
+        grad.addColorStop(1, "#3B1F47");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 160, 80);
+        for (let i = 0; i < 14; i++) {
+          const px = (i * 19 + simTick * (1.2 + (i % 3) * 0.5)) % 164 - 2;
+          const py = (i * 13 + simTick * (0.9 + (i % 2) * 0.4)) % 84 - 2;
+          ctx.fillStyle = i % 2 === 0 ? "#FF9EBB" : "#FFD1E0";
+          ctx.beginPath();
+          ctx.ellipse(px, py, 3, 1.8, (simTick + i) * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.font = "9px sans-serif";
+        ctx.fillText("SAKURA AMBIENT", 10, 72);
+      }
+    }
+
+    drawSim();
+    setInterval(drawSim, 450);
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Local runtime data & personal media (photos, GIFs, config, local ffmpeg.exe)
+data/
+SideScreenData/
+
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Build & packaging artifacts (root zip is served via website/downloads/)
+build/
+dist/
+/SideScreen_Portable.zip
+
+# Dev & agent scratch files
+.agents/
+Screenshot*.png
+test_com14.py
+test_display.py
+
+# OS files
+.DS_Store
+Thumbs.db

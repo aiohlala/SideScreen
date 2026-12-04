@@ -1,0 +1,5 @@
+pyserial>=3.5
+pillow>=10.0.0
+psutil>=5.9.0
+imageio-ffmpeg>=0.5.1
+pystray>=0.19.5; sys_platform == "win32"
