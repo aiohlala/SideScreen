@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import queue
 import sys
 import threading
 import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 try:
     import pystray
@@ -186,6 +187,7 @@ class SideScreenApp:
         self._force_push: bool = True
         self._stop_event = threading.Event()
         self._window_visible: bool = not start_minimized
+        self._ui_queue: "queue.SimpleQueue[Callable[[], None]]" = queue.SimpleQueue()
 
         for key, w in self.widgets.items():
             w.set_active(key == self._active_mode)
@@ -232,9 +234,28 @@ class SideScreenApp:
         self._worker = threading.Thread(target=self._device_loop, daemon=True)
         self._worker.start()
 
+        self.root.after(50, self._drain_ui_queue)
         self.root.after(200, self._ui_refresh_loop)
         if start_minimized:
             self.root.after(50, self.hide_to_tray)
+
+    def _post_ui(self, fn: Callable[[], None]) -> None:
+        """Thread-safe dispatch to the Tk main thread (avoids macOS Tcl/Tk 9.0 allocator crashes)."""
+        self._ui_queue.put(fn)
+
+    def _drain_ui_queue(self) -> None:
+        if self._stop_event.is_set():
+            return
+        while True:
+            try:
+                fn = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                fn()
+            except Exception:
+                pass
+        self.root.after(50, self._drain_ui_queue)
 
     def _setup_ttk_style(self) -> None:
         style = ttk.Style(self.root)
@@ -1199,7 +1220,7 @@ class SideScreenApp:
         with self._state_lock:
             idx = (self.MODE_ORDER.index(self._active_mode) + delta) % len(self.MODE_ORDER)
             nxt = self.MODE_ORDER[idx]
-        self.root.after(0, lambda m=nxt: self.set_mode(m))
+        self._post_ui(lambda m=nxt: self.set_mode(m))
 
     def _update_mode_button_styles(self) -> None:
         color_map = {m[0]: m[2] for m in self.MODE_META}
@@ -1230,7 +1251,7 @@ class SideScreenApp:
         order = [180, 90, 0, 270]
         cur = self.driver.rotate_deg
         nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else 180
-        self.root.after(0, lambda d=nxt: self.set_rotation(d))
+        self._post_ui(lambda d=nxt: self.set_rotation(d))
 
     def _save_carousel(self) -> None:
         try:
@@ -1387,9 +1408,9 @@ class SideScreenApp:
                 dst = self.ambient_widget.import_media(path)
                 self.cfg.set("ambient_source", dst.name, autosave=False)
                 self.cfg.set("ambient_selected", self.ambient_widget.get_selected(), autosave=True)
-                self.root.after(0, lambda: self._on_ambient_import_done(dst.name, None))
+                self._post_ui(lambda name=dst.name: self._on_ambient_import_done(name, None))
             except Exception as exc:
-                self.root.after(0, lambda e=str(exc): self._on_ambient_import_done("", e))
+                self._post_ui(lambda e=str(exc): self._on_ambient_import_done("", e))
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1447,7 +1468,7 @@ class SideScreenApp:
                 except Exception as exc:
                     errs.append(f"{Path(p).name}: {exc}")
             self.cfg.set("album_selected", self.album_widget.get_selected())
-            self.root.after(0, lambda e=errs: self._on_album_import_done(len(paths) - len(e), e))
+            self._post_ui(lambda e=errs, n=len(paths): self._on_album_import_done(n - len(e), e))
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1571,7 +1592,7 @@ class SideScreenApp:
 
         def _worker() -> None:
             cand = resolve_symbol(q)
-            self.root.after(0, lambda c=cand: self._commit_symbol_candidate(c))
+            self._post_ui(lambda c=cand: self._commit_symbol_candidate(c))
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1583,7 +1604,7 @@ class SideScreenApp:
 
         def _worker() -> None:
             cands = search_symbols(q, limit=6)
-            self.root.after(0, lambda res=cands: self._show_candidates(res))
+            self._post_ui(lambda res=cands: self._show_candidates(res))
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1905,19 +1926,19 @@ class SideScreenApp:
         if sys.platform == "darwin" or pystray is None:
             return
         menu = pystray.Menu(
-            pystray.MenuItem("顯示控制台", lambda _i, _m: self.root.after(0, self.show_window), default=True),
+            pystray.MenuItem("顯示控制台", lambda _i, _m: self._post_ui(self.show_window), default=True),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("性能監控屏", lambda _i, _m: self.root.after(0, lambda: self.set_mode("system"))),
-            pystray.MenuItem("動態氛圍屏", lambda _i, _m: self.root.after(0, lambda: self.set_mode("ambient"))),
-            pystray.MenuItem("電子相簿", lambda _i, _m: self.root.after(0, lambda: self.set_mode("album"))),
-            pystray.MenuItem("桌面時鐘", lambda _i, _m: self.root.after(0, lambda: self.set_mode("clock"))),
-            pystray.MenuItem("股票 / 加密貨幣", lambda _i, _m: self.root.after(0, lambda: self.set_mode("market"))),
-            pystray.MenuItem("自訂通知看板", lambda _i, _m: self.root.after(0, lambda: self.set_mode("notice"))),
+            pystray.MenuItem("性能監控屏", lambda _i, _m: self._post_ui(lambda: self.set_mode("system"))),
+            pystray.MenuItem("動態氛圍屏", lambda _i, _m: self._post_ui(lambda: self.set_mode("ambient"))),
+            pystray.MenuItem("電子相簿", lambda _i, _m: self._post_ui(lambda: self.set_mode("album"))),
+            pystray.MenuItem("桌面時鐘", lambda _i, _m: self._post_ui(lambda: self.set_mode("clock"))),
+            pystray.MenuItem("股票 / 加密貨幣", lambda _i, _m: self._post_ui(lambda: self.set_mode("market"))),
+            pystray.MenuItem("自訂通知看板", lambda _i, _m: self._post_ui(lambda: self.set_mode("notice"))),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("旋轉方向 (0/90/180/270)", lambda _i, _m: self._cycle_rotation()),
-            pystray.MenuItem("關閉鬧鐘響鈴", lambda _i, _m: self.root.after(0, self._dismiss_alarm)),
+            pystray.MenuItem("關閉鬧鐘響鈴", lambda _i, _m: self._post_ui(self._dismiss_alarm)),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("結束 SideScreen", lambda _i, _m: self.root.after(0, self.quit_app)),
+            pystray.MenuItem("結束 SideScreen", lambda _i, _m: self._post_ui(self.quit_app)),
         )
         self._tray_icon = pystray.Icon("SideScreen", create_app_icon_image(64), "SideScreen USB 副屏", menu)
         threading.Thread(target=self._tray_icon.run, daemon=True).start()
